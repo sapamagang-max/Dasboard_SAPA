@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { applySnapshot, initialCapture, initialRows, previewCsv } from '../src/domain/monitor.ts';
+import { applySnapshot, initialCapture, initialRows, previewCsv } from './fixtures/monitor.ts';
 
-const sample = readFileSync(new URL('../public/demo/snapshot-11.csv', import.meta.url), 'utf8');
+const sample = readFileSync(new URL('./fixtures/snapshot-11.csv', import.meta.url), 'utf8');
 const newTime = '2026-12-01T11:00';
 
 test('snapshot lengkap 5 → 7 mempertahankan tugas dan status laporan', () => {

@@ -1,29 +1,27 @@
 # DasboardSAPA
 
-Demo dashboard DSS untuk memantau tugas toko dan mencoba alur impor snapshot dengan CSV sintetis. Website ini berdiri sendiri dan memiliki repositori sendiri.
+Portal monitoring dan impor untuk Digital Store Support. Pengguna melihat kiriman serta laporan toko di region penugasannya. Portal memperbarui halaman aktif setiap 30 detik.
 
-## Jalankan lokal
+## Menjalankan aplikasi
 
-Gunakan Node.js 24 dan npm.
+Gunakan Node.js 24 dan jalankan `npm ci`. Salin `.env.example` ke `.env.local` dan isi URL proyek Supabase serta publishable key yang juga dipakai FormLaporan. Jalankan `npm run dev`. Pada Vercel, gunakan direktori akar repositori dan tetapkan kedua variabel sebelum build.
 
-```sh
-npm ci
-npm run dev
-```
+## Database dan akses
 
-Buka [localhost:3000](http://localhost:3000). Dari Monitoring, pilih **Unggah CSV** dan unduh **contoh 5→7**. Pilih file tersebut, gunakan jam demo 11.00 WIB, dan centang **Snapshot lengkap untuk semua toko demo**. Setelah pratinjau, klik **Terapkan ke monitoring demo**. Antrean menjadi tujuh tugas. Dua shipment lama tetap tercatat dengan visibilitas **Tidak terlihat**.
+Migrasi di `supabase/migrations` adalah kontrak kedua portal. Uji dengan `npm test` sebelum penerapan. Pada proyek produksi, periksa target dan cadangan yang dapat dipulihkan serta dapatkan persetujuan untuk migrasi. Daftarkan origin kedua portal di redirect URL Supabase Auth.
 
-CSV demo mendukung header persis `shipment_id,store_code,sla`, UTF-8, dan maksimal 1 MB serta 5.000 baris. Gunakan ID shipment sintetis `SHP-DEMO-001` dan kode toko `T-DEMO-01` sampai `T-DEMO-03`. Nilai SLA adalah `>45 menit`, `>1 jam`, atau `>12 jam`. Jangan unggah CSV perusahaan, CSV kontak November, atau file berisi data pribadi.
+Admin mengundang masing-masing petugas melalui Supabase Auth. Setelah undangan dibuat, tetapkan UUID akun ke `sapa_ops.assignment` menggunakan koneksi admin. Kolom `role_name` menerima `importer` untuk unggah dan monitoring region, `dss` untuk membaca region, atau `store` untuk melaporkan satu toko. Kolom `scope` harus sama persis dengan nilai regional atau kode toko pada sumber. Untuk peran DSS, kelola cakupan aktif melalui tabel privat berikut.
 
-Data unggahan diproses di browser dan direset ketika halaman dimuat ulang. Pemantauan, laporan, dan riwayat impor pada demo tidak terhubung ke FormLaporan atau Supabase. Integrasi live memerlukan import transaksional di backend, autentikasi DSS, akses per region, serta pengujian isolasi sesuai PRD TimSAPA.
+Di Table Editor Supabase, pilih skema `sapa_ops` lalu tabel `dss_coverage`. Tambahkan satu baris per UUID petugas, region, dan cabang. Isi cabang dengan nama persis dari sumber atau string kosong untuk seluruh region. Penghapusan baris terakhir mencabut akses baca DSS. Saat anggota keluar, hapus penugasannya di `assignment` untuk mencabut seluruh akses portal dan cakupannya. Laporan terdahulu tetap tercatat.
 
-## Pemeriksaan
+## Impor dan verifikasi
 
-```sh
-npm run lint
-npm test
-npm run build
-npm run typecheck
-```
+1. Masuk sebagai importer, pilih CSV UTF-8 untuk satu region, dan isi tanggal serta jam pengambilan dalam WIB.
+2. Centang snapshot lengkap hanya bila ekspor mencakup seluruh region. Periksa jumlah shipment unik pada pratinjau sebelum mengonfirmasi.
+3. Periksa waktu capture dan jumlah yang tersimpan di **Shipment dari sumber**. Hanya kolom operasional yang dikirim. Nama pelanggan dan nomor kontak disisihkan.
+4. **Tugas pelaporan** menampilkan kewajiban per tanggal. Cutoff awal 21.00 WIB dapat diatur admin pada `sapa_ops.policy`. Capture mulai cutoff memperbarui data sumber tanpa membuat tugas baru. Pengiriman yang hilang dari snapshot lengkap tetap memiliki riwayat.
+5. Bila koneksi terputus, impor ulang file dengan waktu capture dan pilihan kelengkapan yang sama. Database menolak konflik isi atau perubahan dari snapshot yang lebih tua.
 
-Untuk hosting Vercel sebagai demo, impor repositori ini sebagai aplikasi Next.js dan gunakan direktori akar repositori.
+CSV maksimal 10 MB dan 50.000 baris. Shipment ID dipertahankan sebagai teks. Kolom wajib adalah `shipment_id`, `store_code`, `store_name`, `branch`, `regional`, `status`, `sla_category`, dan `ship_date`. Jenis toko DS/REG menunggu master yang disetujui.
+
+Jalankan `npm run lint`, `npm test`, `npm run build`, dan `npm run typecheck`. Tes PostgreSQL lokal mencakup pembatasan antarperan dan toko, retry, konflik snapshot, penyimpanan setelah cutoff, serta rollback satu batch laporan.
