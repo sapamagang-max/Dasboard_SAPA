@@ -1,0 +1,6 @@
+shipment_id,store_code,sla
+SHP-DEMO-001,T-DEMO-01,>12 jam
+SHP-DEMO-002,T-DEMO-01,>1 jam
+SHP-DEMO-003,T-DEMO-02,>45 menit
+SHP-DEMO-006,T-DEMO-03,>1 jam
+SHP-DEMO-007,T-DEMO-02,>45 menit
