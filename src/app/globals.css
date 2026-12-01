@@ -105,3 +105,8 @@ dt { font-weight: 700; }
   .stats { gap: 8px; }
   .stats article { padding: 12px; }
 }
+
+.entry-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; }
+.entry-link.primary { padding: 8px 13px; border: 1px solid transparent; border-radius: 7px; font-weight: 700; text-decoration: none; }
+.entry-panel { max-width: 38rem; padding: 20px; }
+.entry-panel form button { margin-top: 12px; }

@@ -8,6 +8,8 @@ Gunakan Node.js 24 dan jalankan `npm ci`. Salin `.env.example` ke `.env.local` d
 
 ## Database dan akses
 
+Beranda DasboardSAPA terbuka bagi pengunjung. Petugas tanpa sesi memilih **Buka ruang kerja petugas** dan meminta tautan verifikasi di `/akses`. Data monitoring dan impor tersedia sesuai penugasan Supabase.
+
 Migrasi di `supabase/migrations` adalah kontrak kedua portal. Uji dengan `npm test` sebelum penerapan. Pada proyek produksi, periksa target dan cadangan yang dapat dipulihkan serta dapatkan persetujuan untuk migrasi. Daftarkan origin kedua portal di redirect URL Supabase Auth.
 
 Admin mengundang masing-masing petugas melalui Supabase Auth. Setelah undangan dibuat, tetapkan UUID akun ke `sapa_ops.assignment` menggunakan koneksi admin. Kolom `role_name` menerima `importer` untuk unggah dan monitoring region, `dss` untuk membaca region, atau `store` untuk melaporkan satu toko. Kolom `scope` harus sama persis dengan nilai regional atau kode toko pada sumber. Untuk peran DSS, kelola cakupan aktif melalui tabel privat berikut.

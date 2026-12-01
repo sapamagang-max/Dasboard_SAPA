@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { Source } from './source';
 import { useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -209,7 +210,18 @@ export default function Page() {
           <h1>Monitoring toko</h1>
         </div>
       </div>
-      <AccessGate store={false}>
+      <AccessGate
+        store={false}
+        publicEntry={
+          <section className="panel entry-panel">
+            <h2>Ruang kerja petugas</h2>
+            <p>Verifikasi penugasan untuk melihat monitoring atau mengimpor data.</p>
+            <Link className="primary entry-link" href="/akses">
+              Buka ruang kerja petugas
+            </Link>
+          </section>
+        }
+      >
         {(db, access) => (
           <Monitoring key={access.scope} db={db} access={access} />
         )}

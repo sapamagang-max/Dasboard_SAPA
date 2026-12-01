@@ -48,9 +48,11 @@ function database() {
 }
 export function AccessGate({
   store,
+  publicEntry,
   children,
 }: {
   store: boolean;
+  publicEntry: ReactNode;
   children: (db: SupabaseClient, access: Access) => ReactNode;
 }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -58,9 +60,7 @@ export function AccessGate({
     uid: string;
     grant: Access | null;
   } | null>(null);
-  const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
   useEffect(() => {
     const db = database();
     if (!db) return;
@@ -99,19 +99,10 @@ export function AccessGate({
   }, [session]);
   const access =
     assignment?.uid === session?.user.id ? assignment?.grant : null;
+  if (!session) return publicEntry;
   const db = database();
-  if (!db)
-    return (
-      <section role="status">
-        <h2>Layanan belum dikonfigurasi</h2>
-        <p>Administrator perlu menghubungkan aplikasi ke proyek Supabase.</p>
-      </section>
-    );
-  if (
-    session &&
-    access &&
-    (store ? access.role === 'store' : access.role !== 'store')
-  )
+  if (!db) return publicEntry;
+  if (access && (store ? access.role === 'store' : access.role !== 'store'))
     return (
       <>
         <div className="actions">
@@ -123,26 +114,37 @@ export function AccessGate({
         {children(db, access)}
       </>
     );
-  if (session)
-    return (
-      <section>
-        <p role="status">
-          {message ||
-            (access
-              ? 'Penugasan akun tidak sesuai portal ini.'
-              : 'Memeriksa penugasan akun…')}
-        </p>
-        <button onClick={() => void db.auth.signOut({ scope: 'local' })}>
-          Keluar
-        </button>
-      </section>
-    );
   return (
     <section>
-      <h2>Masuk ke portal</h2>
+      <p role="status">
+        {message ||
+          (access
+            ? 'Penugasan akun tidak sesuai portal ini.'
+            : 'Memeriksa penugasan akun…')}
+      </p>
+      <button onClick={() => void db.auth.signOut({ scope: 'local' })}>
+        Keluar
+      </button>
+    </section>
+  );
+}
+
+export function SignInForm() {
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  if (!url || !key) {
+    return <p role="status">Layanan verifikasi belum dikonfigurasi.</p>;
+  }
+
+  return (
+    <>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          const db = database();
+          if (!db) return;
           setBusy(true);
           setMessage('');
           try {
@@ -182,7 +184,7 @@ export function AccessGate({
         </button>
       </form>
       <p role="status">{message}</p>
-    </section>
+    </>
   );
 }
 export function useTasks(
