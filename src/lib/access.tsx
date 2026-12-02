@@ -1,9 +1,5 @@
 'use client';
-import {
-  createClient,
-  type SupabaseClient,
-  type Session,
-} from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useState, type ReactNode } from 'react';
 
 export type Access = {
@@ -35,155 +31,117 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 let client: SupabaseClient | undefined;
 function database() {
-  if (url && key && !client) {
-    // Supabase Studio invitations have no browser-generated PKCE challenge.
-    const invitation =
-      typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.hash.slice(1)).get('type') === 'invite';
-    client = createClient(url, key, {
-      auth: { flowType: invitation ? 'implicit' : 'pkce' },
+  if (url && key)
+    client ??= createClient(url, key, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
     });
-  }
   return client;
 }
-export function AccessGate({
+
+export function PublicPortal({
   store,
-  publicEntry,
   children,
 }: {
   store: boolean;
-  publicEntry: ReactNode;
   children: (db: SupabaseClient, access: Access) => ReactNode;
 }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [assignment, setAccess] = useState<{
-    uid: string;
-    grant: Access | null;
-  } | null>(null);
-  const [message, setMessage] = useState('');
+  const db = database();
+  const [settings, setSettings] = useState<Access | null>(null);
+  const [error, setError] = useState(false);
+  const [query, setQuery] = useState('');
+  const [scope, setScope] = useState('');
+  const [stores, setStores] = useState<{ store: string; name: string }[]>([]);
+  const [searchError, setSearchError] = useState(false);
   useEffect(() => {
-    const db = database();
     if (!db) return;
-    const { data } = db.auth.onAuthStateChange((_event, value) =>
-      setSession(value),
-    );
-    return () => data.subscription.unsubscribe();
-  }, []);
-  useEffect(() => {
     let active = true;
-    const refresh = () => {
-      if (session)
-        void database()
-          ?.rpc('sapa_session')
-          .then(({ data, error }) => {
-            if (active) {
-              setAccess({ uid: session.user.id, grant: error ? null : data });
-              setMessage(
-                error
-                  ? 'Layanan data belum tersedia.'
-                  : !data
-                    ? 'Akun belum memiliki penugasan. Hubungi administrator.'
-                    : '',
-              );
-            }
-          });
-    };
-    refresh();
+    const load = () =>
+      db.rpc('sapa_open_session').then(({ data, error }) => {
+        if (active) {
+          setSettings(data);
+          setError(!!error);
+        }
+      });
+    void load();
     const timer = setInterval(() => {
-      if (!document.hidden) refresh();
+      if (!document.hidden) void load();
     }, 30000);
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [session]);
-  const access =
-    assignment?.uid === session?.user.id ? assignment?.grant : null;
-  if (!session) return publicEntry;
-  const db = database();
-  if (!db) return publicEntry;
-  if (access && (store ? access.role === 'store' : access.role !== 'store'))
-    return (
-      <>
-        <div className="actions">
-          <span>{access.scope}</span>
-          <button onClick={() => void db.auth.signOut({ scope: 'local' })}>
-            Keluar
-          </button>
-        </div>
-        {children(db, access)}
-      </>
-    );
-  return (
-    <section>
-      <p role="status">
-        {message ||
-          (access
-            ? 'Penugasan akun tidak sesuai portal ini.'
-            : 'Memeriksa penugasan akun…')}
-      </p>
-      <button onClick={() => void db.auth.signOut({ scope: 'local' })}>
-        Keluar
-      </button>
-    </section>
-  );
-}
-
-export function SignInForm() {
-  const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  if (!url || !key) {
-    return <p role="status">Layanan verifikasi belum dikonfigurasi.</p>;
-  }
-
-  return (
-    <>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const db = database();
-          if (!db) return;
-          setBusy(true);
-          setMessage('');
-          try {
-            const { error } = await db.auth.signInWithOtp({
-              email: email.trim(),
-              options: {
-                shouldCreateUser: false,
-                emailRedirectTo: window.location.origin,
-              },
-            });
-            setMessage(
-              error?.status === 429
-                ? 'Pengiriman email dibatasi sementara. Buka tautan masuk terakhir pada browser yang sama, atau coba lagi nanti.'
-                : error
-                  ? 'Permintaan belum berhasil. Periksa kembali atau hubungi administrator.'
-                  : 'Periksa email untuk tautan masuk dan buka di browser ini.',
-            );
-          } catch {
-            setMessage('Koneksi ke layanan login terputus. Periksa jaringan Anda.');
-          } finally {
-            setBusy(false);
+  }, [db]);
+  useEffect(() => {
+    if (!db || !store || scope || !query.trim()) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void db
+        .rpc('sapa_open_stores', { p_query: query })
+        .then(({ data, error }) => {
+          if (active) {
+            setStores(data ?? []);
+            setSearchError(!!error);
           }
-        }}
-      >
+        });
+    }, 200);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [db, store, scope, query]);
+  if (!db || error)
+    return (
+      <p role="alert">
+        Layanan data belum tersedia. Muat ulang untuk mencoba lagi.
+      </p>
+    );
+  if (store && !scope)
+    return (
+      <section>
+        <h1>Pelaporan toko</h1>
         <label>
-          Email akun terdaftar
+          Cari kode atau nama toko
           <input
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setStores([]);
+              setSearchError(false);
+            }}
           />
         </label>
-        <button disabled={busy} className="primary">
-          Kirim tautan masuk
+        {searchError && <p role="alert">Pencarian gagal. Coba lagi.</p>}
+        {query.trim() &&
+          stores.map((s) => (
+            <button key={s.store} onClick={() => setScope(s.store)}>
+              {s.store} · {s.name}
+            </button>
+          ))}
+        {query.trim() && !searchError && !stores.length && (
+          <p>Belum ada toko yang ditampilkan.</p>
+        )}
+      </section>
+    );
+  if (!settings) return <p role="status">Memuat data…</p>;
+  return (
+    <>
+      {store && (
+        <button
+          onClick={() => {
+            setScope('');
+            setQuery('');
+            setStores([]);
+          }}
+        >
+          Ganti toko
         </button>
-      </form>
-      <p role="status">{message}</p>
+      )}
+      {children(db, { ...settings, scope, role: store ? 'store' : 'importer' })}
     </>
   );
 }
@@ -192,6 +150,7 @@ export function useTasks(
   date: string,
   query: string,
   reported: boolean | null = null,
+  store: string | null = null,
 ) {
   const [after, setAfter] = useState(0);
   const [reload, setReload] = useState(0);
@@ -205,7 +164,8 @@ export function useTasks(
     let active = true;
     function load() {
       void db
-        .rpc('sapa_tasks', {
+        .rpc('sapa_open_tasks', {
+          p_store: store,
           p_day: date,
           p_after: after,
           p_query: query.trim(),
@@ -224,7 +184,7 @@ export function useTasks(
       clearTimeout(timer);
       clearInterval(poll);
     };
-  }, [db, date, query, after, key, reported]);
+  }, [db, date, query, after, key, reported, store]);
   const current = result?.key === key ? result : undefined;
   return {
     rows: current?.items.slice(0, 50) ?? [],

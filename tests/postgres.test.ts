@@ -49,6 +49,48 @@ test('isolasi PostgreSQL, import atomik, retry dan revisi laporan', async () => 
         ]);
     }
     await db.exec("update sapa_ops.policy set cutoff='23:59:59';set role anon");
+    const publicRow = {
+      id: 'test-public',
+      store: 'PUB',
+      name: 'Toko Uji',
+      branch: 'B',
+      region: 'Public test',
+      status: 'Packing',
+      sla: 4,
+      day: '2026-11-30',
+    };
+    await db.exec('begin');
+    await db.query('select public.sapa_open_import(now(),true,$1)', [
+      JSON.stringify([publicRow]),
+    ]);
+    assert.equal(
+      (await db.query("select store from public.sapa_open_stores('PUB')")).rows
+        .length,
+      1,
+    );
+    assert.equal(
+      (
+        await db.query<{ n: number }>(
+          "select jsonb_array_length(public.sapa_open_snapshot()->'rows') as n",
+        )
+      ).rows[0].n,
+      1,
+    );
+    await db.query(
+      "select public.sapa_open_save_condition('PUB',0,'Petugas Uji',1,'Baik',null,'',false)",
+    );
+    await db.query(`select public.sapa_open_report('PUB',jsonb_build_array(jsonb_build_object('id',t->'id','version',0)),
+      '{"position":"Packing","category":"Operasional toko","reason":"","note":""}'::jsonb,gen_random_uuid(),'')
+      from jsonb_array_elements(public.sapa_open_tasks((now() at time zone 'Asia/Jakarta')::date,'PUB')) t`);
+    assert.equal(
+      (
+        await db.query<{ v: string }>(
+          "select public.sapa_open_tasks((now() at time zone 'Asia/Jakarta')::date,'PUB')->0->>'version' as v",
+        )
+      ).rows[0].v,
+      '1',
+    );
+    await db.exec('rollback');
     await assert.rejects(db.query('select public.sapa_session()'));
     await db.exec('reset role;set role authenticated');
     const login = (i: number) =>

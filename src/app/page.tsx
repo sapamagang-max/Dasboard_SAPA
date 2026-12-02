@@ -1,9 +1,8 @@
 'use client';
-import Link from 'next/link';
 import { Source } from './source';
 import { useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { AccessGate, useTasks, type Access } from '../lib/access';
+import { PublicPortal, useTasks, type Access } from '../lib/access';
 import { prepareExport } from '../domain/export';
 
 function Monitoring({ db, access }: { db: SupabaseClient; access: Access }) {
@@ -44,8 +43,6 @@ function Monitoring({ db, access }: { db: SupabaseClient; access: Access }) {
                         await file.arrayBuffer(),
                       ),
                     );
-                    if (p.region !== access.scope)
-                      throw Error('Region di luar penugasan.');
                     setPreview(p);
                   } catch (err) {
                     setMsg(
@@ -90,7 +87,7 @@ function Monitoring({ db, access }: { db: SupabaseClient; access: Access }) {
                 onClick={async () => {
                   setBusy(true);
                   try {
-                    const { error, data } = await db.rpc('sapa_import', {
+                    const { error, data } = await db.rpc('sapa_open_import', {
                       p_capture: capture + ':00+07:00',
                       p_complete: complete,
                       p_rows: preview.rows,
@@ -210,22 +207,11 @@ export default function Page() {
           <h1>Monitoring toko</h1>
         </div>
       </div>
-      <AccessGate
-        store={false}
-        publicEntry={
-          <section className="panel entry-panel">
-            <h2>Ruang kerja petugas</h2>
-            <p>Verifikasi penugasan untuk melihat monitoring atau mengimpor data.</p>
-            <Link className="primary entry-link" href="/akses">
-              Buka ruang kerja petugas
-            </Link>
-          </section>
-        }
-      >
+      <PublicPortal store={false}>
         {(db, access) => (
           <Monitoring key={access.scope} db={db} access={access} />
         )}
-      </AccessGate>
+      </PublicPortal>
     </main>
   );
 }

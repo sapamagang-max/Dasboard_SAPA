@@ -49,7 +49,7 @@ export function Source({
     let active = true;
     const load = () =>
       db
-        .rpc('sapa_snapshot', { p_after: after, p_query: query.trim() })
+        .rpc('sapa_open_snapshot', { p_after: after, p_query: query.trim() })
         .then(({ data, error }) => {
           if (active) {
             setPage(error ? undefined : data);
