@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import { Source } from './source';
 import { useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -6,6 +7,7 @@ import { PublicPortal, useTasks, type Access } from '../lib/access';
 import { prepareExport } from '../domain/export';
 
 function Monitoring({ db, access }: { db: SupabaseClient; access: Access }) {
+  const [menu, setMenu] = useState('Pesanan');
   const [revision, setRevision] = useState(0);
   const [date, setDate] = useState(access.today);
   const [query, setQuery] = useState('');
@@ -17,10 +19,16 @@ function Monitoring({ db, access }: { db: SupabaseClient; access: Access }) {
   const tasks = useTasks(db, date, query);
   return (
     <>
-      {access.role === 'importer' && (
+      <nav className="menu" aria-label="Menu dashboard">
+        {['Pesanan', 'Tugas', ...(access.role === 'importer' ? ['Impor CSV'] : [])].map(item =>
+          <button key={item} aria-current={menu === item ? 'page' : undefined} onClick={() => setMenu(item)}>{item}</button>
+        )}
+      </nav>
+      {menu === 'Pesanan' && <Source db={db} refresh={revision} />}
+      {menu === 'Impor CSV' && access.role === 'importer' && (
         <section className="panel upload">
           <div className="panel-head">
-            <h2>Impor export perusahaan</h2>
+            <h2>Impor CSV perusahaan</h2>
           </div>
           <div className="upload-fields">
             <label>
@@ -57,7 +65,7 @@ function Monitoring({ db, access }: { db: SupabaseClient; access: Access }) {
               />
             </label>
             <label>
-              Waktu capture WIB
+              Waktu pengambilan data (WIB)
               <input
                 type="datetime-local"
                 value={capture}
@@ -116,8 +124,7 @@ function Monitoring({ db, access }: { db: SupabaseClient; access: Access }) {
           <p role="status">{msg}</p>
         </section>
       )}
-      <Source db={db} refresh={revision} />
-      <section className="panel">
+      {menu === 'Tugas' && <section className="panel">
         <div className="panel-head">
           <h2>Tugas pelaporan</h2>
           <button onClick={tasks.refresh}>Perbarui</button>
@@ -194,17 +201,19 @@ function Monitoring({ db, access }: { db: SupabaseClient; access: Access }) {
             Berikutnya
           </button>
         </div>
-      </section>
+      </section>}
     </>
   );
 }
 export default function Page() {
   return (
-    <main className="content">
+    <>
+      <header className="mast"><div className="mast-inner"><div className="wordmark">SAPA<span>Dashboard</span></div><Image src="/brand/alfamart.png" alt="Alfamart" width={95} height={36} priority style={{width: 95, height: 'auto'}} /></div></header>
+      <main className="content">
       <div className="intro">
         <div>
           <p className="eyebrow">DIGITAL STORE SUPPORT</p>
-          <h1>Monitoring toko</h1>
+          <h1>Monitoring pesanan</h1>
         </div>
       </div>
       <PublicPortal store={false}>
@@ -212,6 +221,6 @@ export default function Page() {
           <Monitoring key={access.scope} db={db} access={access} />
         )}
       </PublicPortal>
-    </main>
+    </main></>
   );
 }

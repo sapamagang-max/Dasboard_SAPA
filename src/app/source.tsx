@@ -71,24 +71,18 @@ export function Source({
     setAfter(id);
   }
   return (
-    <section className="panel">
-      <div className="panel-head">
-        <div>
-          <h2>Shipment dari sumber</h2>
-          {page?.latest && (
-            <p>
-              {page.latest.records} shipment pada capture{' '}
-              {time.format(new Date(page.latest.capture))} WIB · Publikasi{' '}
-              {time.format(new Date(page.latest.published))} WIB
-            </p>
-          )}
-        </div>
-      </div>
+    <>
+      {page?.latest && <aside className="summary" aria-label="Ringkasan impor terakhir">
+        <div><span>Pesanan dalam impor terakhir</span><strong>{page.latest.records.toLocaleString('id-ID')}</strong></div>
+        <div><span>Data per</span><b>{time.format(new Date(page.latest.capture))} WIB</b><small>{page.latest.complete ? 'Ekspor lengkap' : 'Ekspor sebagian'}</small></div>
+      </aside>}
+      <section className="panel orders">
+      <div className="panel-head"><h2>Daftar pesanan</h2></div>
       <div className="filters">
         <label>
-          Cari toko atau shipment
+          Cari toko atau ID pesanan
           <input
-            type="search"
+            type="search" placeholder="Kode toko, nama toko, atau ID pesanan"
             value={query}
             onChange={(e) => {
               changePage('');
@@ -98,35 +92,35 @@ export function Source({
         </label>
       </div>
       {error ? (
-        <p role="alert">Snapshot gagal dimuat.</p>
+        <p role="alert">Daftar pesanan gagal dimuat.</p>
       ) : !page ? (
-        <p>Memuat snapshot…</p>
+        <p>Memuat pesanan…</p>
       ) : !page.rows.length ? (
-        <p className="empty">Tidak ada shipment yang sesuai.</p>
+        <p className="empty">Tidak ada pesanan yang sesuai.</p>
       ) : (
         <div className="table-scroll">
           <table>
             <thead>
               <tr>
-                <th>Shipment</th>
+                <th>ID pesanan</th>
                 <th>Toko</th>
                 <th>Cabang</th>
                 <th>Status sumber</th>
                 <th>SLA</th>
-                <th>Visibilitas</th>
+                <th>Dalam ekspor</th>
               </tr>
             </thead>
             <tbody>
               {page.rows.slice(0, 50).map((row) => (
                 <tr key={row.id}>
-                  <td>{row.id}</td>
+                  <td className="order-id">{row.id}</td>
                   <td>
-                    {row.store} · {row.name}
+                    <strong>{row.name}</strong><small>{row.store}</small>
                   </td>
-                  <td>{row.branch}</td>
-                  <td>{row.status}</td>
-                  <td>{slaLabels[row.sla]}</td>
-                  <td>
+                  <td data-label="Cabang">{row.branch}</td>
+                  <td className="order-state"><span>{row.status}</span></td>
+                  <td data-label="SLA">{slaLabels[row.sla] || '—'}</td>
+                  <td data-label="Dalam ekspor">
                     {row.visible
                       ? 'Terlihat'
                       : 'Tidak terlihat pada pembaruan lengkap'}
@@ -148,6 +142,6 @@ export function Source({
           Berikutnya
         </button>
       </div>
-    </section>
+    </section></>
   );
 }
