@@ -155,3 +155,8 @@ h1 { color:#102846; font-weight:780; }
   .orders td[data-label]::before { content:attr(data-label) ' '; font-weight:650; }
   .orders td:last-child { grid-column:1 / -1; }
 }
+.menu a { display:grid; place-items:center; padding:8px 12px; color:#52657e; font-weight:700; text-decoration:none; }
+.reason-settings { max-width:38rem; padding:20px; }
+.reason-settings form { display:grid; gap:12px; margin:16px 0; }
+.reason-settings textarea { display:block; width:100%; padding:10px; border:1px solid #b9ccc6; border-radius:7px; font-size:16px; }
+@media(max-width:400px){ .menu {gap:0;} .menu a {padding:8px 5px;} }

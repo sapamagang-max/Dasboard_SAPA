@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Source } from './source';
 import { useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -23,6 +24,7 @@ function Monitoring({ db, access }: { db: SupabaseClient; access: Access }) {
         {['Pesanan', 'Tugas', ...(access.role === 'importer' ? ['Impor CSV'] : [])].map(item =>
           <button key={item} aria-current={menu === item ? 'page' : undefined} onClick={() => setMenu(item)}>{item}</button>
         )}
+        <Link href="/pengaturan">Alasan</Link>
       </nav>
       {menu === 'Pesanan' && <Source db={db} refresh={revision} />}
       {menu === 'Impor CSV' && access.role === 'importer' && (
@@ -178,7 +180,7 @@ function Monitoring({ db, access }: { db: SupabaseClient; access: Access }) {
                       {row.name} · {row.store}
                     </td>
                     <td>{row.status}</td>
-                    <td>{row.payload?.position ?? 'Belum lapor'}</td>
+                    <td>{row.payload?.category ?? 'Belum lapor'}{row.payload && <small>{row.payload.position}</small>}</td>
                     <td>
                       {row.visible
                         ? 'Terlihat'

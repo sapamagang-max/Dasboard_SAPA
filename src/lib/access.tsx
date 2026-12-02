@@ -30,7 +30,7 @@ export type Item = {
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 let client: SupabaseClient | undefined;
-function database() {
+export function database() {
   if (url && key)
     client ??= createClient(url, key, {
       auth: {

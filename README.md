@@ -21,3 +21,6 @@ Migrasi di `supabase/migrations` menyediakan RPC publik untuk membaca monitoring
 CSV maksimal 10 MB dan 50.000 baris. Shipment ID dipertahankan sebagai teks. Kolom wajib adalah `shipment_id`, `store_code`, `store_name`, `branch`, `regional`, `status`, `sla_category`, dan `ship_date`. Jenis toko DS/REG menunggu master yang disetujui.
 
 Jalankan `npm run lint`, `npm test`, `npm run build`, dan `npm run typecheck`. Tes PostgreSQL lokal mencakup pembatasan antarperan dan toko, retry, konflik snapshot, penyimpanan setelah cutoff, serta rollback satu batch laporan.
+
+### Pengaturan alasan keterlambatan
+Menu **Alasan** membuka `/pengaturan`. Semua pengunjung dapat mengubah pilihan di FormSAPA tanpa akun. Tulis satu alasan per baris sesuai urutan dropdown. Laporan lama mempertahankan label saat dikirim. Jika dua orang menyimpan dari versi yang sama, perubahan kedua meminta pemuatan ulang untuk mencegah daftar tertimpa.

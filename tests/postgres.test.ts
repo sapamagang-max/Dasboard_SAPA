@@ -48,7 +48,15 @@ test('isolasi PostgreSQL, import atomik, retry dan revisi laporan', async () => 
           ['R', 'A', 'B'][i],
         ]);
     }
+    await db.exec('set role anon');
+    const configure = (version: number, labels: string[]) =>
+      db.query('select public.sapa_manage_delay_reasons($1,$2)', [version, labels]);
+    await assert.rejects(configure(1, ['A','a']), /Invalid reason list/);
+    await configure(1, ['Kurir penuh','Lainnya']);
+    await assert.rejects(configure(1, ['Terlambat']), /Reload settings/);
+    await db.exec('reset role');
     await db.exec("update sapa_ops.policy set cutoff='23:59:59';set role anon");
+    await assert.rejects(db.query('select * from sapa_ops.delay_reason_config'), /permission denied/);
     const publicRow = {
       id: 'test-public',
       store: 'PUB',
@@ -80,7 +88,7 @@ test('isolasi PostgreSQL, import atomik, retry dan revisi laporan', async () => 
       "select public.sapa_open_save_condition('PUB',0,'Petugas Uji',1,'Baik',null,'',false)",
     );
     await db.query(`select public.sapa_open_report('PUB',jsonb_build_array(jsonb_build_object('id',t->'id','version',0)),
-      '{"position":"Packing","category":"Operasional toko","reason":"","note":""}'::jsonb,gen_random_uuid(),'')
+      '{"position":"Packing","category":"Kurir penuh","reason":"","note":""}'::jsonb,gen_random_uuid(),'')
       from jsonb_array_elements(public.sapa_open_tasks((now() at time zone 'Asia/Jakarta')::date,'PUB')) t`);
     assert.equal(
       (
@@ -90,6 +98,19 @@ test('isolasi PostgreSQL, import atomik, retry dan revisi laporan', async () => 
       ).rows[0].v,
       '1',
     );
+    await db.exec('reset role;set role authenticated');
+    await configure(2, ['Operasional toko']);
+    await db.exec('reset role;set role anon');
+    const revise = (category: string) => db.query(`select public.sapa_open_report('PUB',
+      jsonb_build_array(jsonb_build_object('id',t->'id','version',1)),
+      jsonb_build_object('position','Packing','category',$1::text,'reason','','note',''),gen_random_uuid(),'Koreksi uji')
+      from jsonb_array_elements(public.sapa_open_tasks((now() at time zone 'Asia/Jakarta')::date,'PUB')) t`,[category]);
+    await db.exec('savepoint invalid_reason');
+    await assert.rejects(db.query(`select public.sapa_open_report('PUB',jsonb_build_array(jsonb_build_object('id',t->'id','version',1)),
+        '{"position":"Packing","category":"Tidak terdaftar","reason":"","note":""}',gen_random_uuid(),'Koreksi')
+        from jsonb_array_elements(public.sapa_open_tasks((now() at time zone 'Asia/Jakarta')::date,'PUB')) t`), /Inactive delay reason/);
+    await db.exec('rollback to invalid_reason');
+    await revise('Kurir penuh');
     await db.exec('rollback');
     await assert.rejects(db.query('select public.sapa_session()'));
     await db.exec('reset role;set role authenticated');
